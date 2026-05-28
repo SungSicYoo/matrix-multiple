@@ -1,30 +1,49 @@
 
-<h2 class="sr-only">2×2 행렬 기저 변환 — 임의 도형 변환 인터랙티브</h2>
+<style>
+#wrap{background:#000;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1rem;box-sizing:border-box;}
+#inner{width:100%;max-width:720px;}
+#mcv{display:block;border-radius:10px;border:0.5px solid rgba(255,255,255,.1);}
+.row{display:grid;grid-template-columns:170px 1fr;gap:1.5rem;margin-top:14px;align-items:start;}
+.lbl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.35);margin:0 0 8px;}
+.bk{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.35);margin:0 0 8px;}
+.br-sep{margin-top:14px;padding-top:12px;border-top:0.5px solid rgba(255,255,255,.1);}
+button{background:transparent;border:0.5px solid rgba(255,255,255,.25);color:rgba(255,255,255,.75);border-radius:6px;padding:5px 11px;font-size:12px;cursor:pointer;transition:background .15s,border-color .15s;}
+button:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.4);}
+button:disabled{opacity:.35;cursor:default;}
+input[type=number]{background:rgba(255,255,255,.06);border:0.5px solid rgba(255,255,255,.2);color:#fff;border-radius:6px;padding:5px 0;font-size:14px;text-align:center;width:58px;outline:none;}
+input[type=number]:focus{border-color:rgba(255,255,255,.5);}
+#sm{margin-top:12px;padding:9px 14px;font-size:13px;line-height:1.75;background:rgba(255,255,255,.04);border-radius:8px;border-left:3px solid #5eead4;min-height:46px;color:rgba(255,255,255,.5);}
+#sm b{color:rgba(255,255,255,.8);}
+.col1info{font-size:12px;line-height:2.1;color:rgba(255,255,255,.45);margin-top:9px;}
+</style>
 
-<canvas id="mcv" style="display:block;height:430px;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-secondary);"></canvas>
+<div id="wrap">
+<div id="inner">
 
-<div style="display:grid;grid-template-columns:170px 1fr;gap:1.5rem;margin-top:14px;align-items:start;">
+<canvas id="mcv"></canvas>
+
+<div class="row">
   <div>
-    <p style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-secondary);margin:0 0 8px;">행렬 A</p>
+    <p class="lbl">행렬 A</p>
     <div style="display:flex;align-items:center;gap:4px;">
-      <span style="font-size:40px;line-height:.8;color:var(--color-text-secondary);font-weight:200;">⎡<br>⎣</span>
+      <span style="font-size:40px;line-height:.8;color:rgba(255,255,255,.25);font-weight:200;">⎡<br>⎣</span>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-        <input type="number" id="ma" value="2" step="0.5" style="width:58px;text-align:center;font-size:14px;">
-        <input type="number" id="mb" value="1" step="0.5" style="width:58px;text-align:center;font-size:14px;">
-        <input type="number" id="mcc" value="0" step="0.5" style="width:58px;text-align:center;font-size:14px;">
-        <input type="number" id="md" value="1" step="0.5" style="width:58px;text-align:center;font-size:14px;">
+        <input type="number" id="ma" value="2" step="0.5">
+        <input type="number" id="mb" value="1" step="0.5">
+        <input type="number" id="mcc" value="0" step="0.5">
+        <input type="number" id="md" value="1" step="0.5">
       </div>
-      <span style="font-size:40px;line-height:.8;color:var(--color-text-secondary);font-weight:200;">⎤<br>⎦</span>
+      <span style="font-size:40px;line-height:.8;color:rgba(255,255,255,.25);font-weight:200;">⎤<br>⎦</span>
     </div>
-    <div style="margin-top:9px;font-size:12px;line-height:2.1;color:var(--color-text-secondary);">
+    <div class="col1info">
       <span style="color:#5eead4;">●</span> 1열 → <strong id="c1" style="color:#5eead4;">(2, 0)</strong><br>
       <span style="color:#fb7185;">●</span> 2열 → <strong id="c2" style="color:#fb7185;">(1, 1)</strong><br>
-      det A = <strong id="dv">2.00</strong>
+      det A = <strong id="dv" style="color:rgba(255,255,255,.75);">2.00</strong>
     </div>
   </div>
 
   <div>
-    <p style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-secondary);margin:0 0 8px;">변환 프리셋</p>
+    <p class="lbl">변환 프리셋</p>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
       <button data-p="sh">전단 변환</button>
       <button data-p="r45">회전 45°</button>
@@ -34,12 +53,11 @@
       <button data-p="pr">y=0 사영</button>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
-      <button id="ab" style="font-weight:500;">▶ 변환 실행</button>
+      <button id="ab" style="font-weight:600;border-color:rgba(94,234,212,.4);color:#5eead4;">▶ 변환 실행</button>
       <button id="rb">↺ 초기화</button>
     </div>
-
-    <div style="margin-top:14px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);">
-      <p style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-secondary);margin:0 0 8px;">도형 선택</p>
+    <div class="br-sep">
+      <p class="lbl">도형 선택</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px;">
         <button data-s="tri">삼각형</button>
         <button data-s="arrow">화살표</button>
@@ -54,17 +72,19 @@
   </div>
 </div>
 
-<div id="sm" style="margin-top:12px;padding:9px 14px;font-size:13px;line-height:1.75;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border-left:3px solid #5eead4;min-height:46px;color:var(--color-text-secondary);"></div>
+<div id="sm"></div>
+</div>
+</div>
 
 <script>
 (function(){
 const cv=document.getElementById('mcv');
 const g=cv.getContext('2d');
 const dpr=Math.min(window.devicePixelRatio||1,2);
-const W=680,H=430;
+const W=720,H=440;
 cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px';
 g.scale(dpr,dpr);
-const OX=W/2,OY=H/2,SC=52;
+const OX=W/2,OY=H/2,SC=54;
 
 let T=0,rT=0,going=false,af=null;
 let shape=null,drawMode=false,drawPts=[],mPos=null;
@@ -76,7 +96,6 @@ function spts(n,R,r){
   for(let i=0;i<2*n;i++){const a=Math.PI/2-i*Math.PI/n,rad=i%2?r:R;p.push([rad*Math.cos(a),rad*Math.sin(a)]);}
   return p;
 }
-
 const SH={
   tri:[[-1.2,-1],[1.2,-1],[0,1.7]],
   arrow:[[-1.5,.42],[.18,.42],[.18,1.1],[1.8,0],[.18,-1.1],[.18,-.42],[-1.5,-.42]],
@@ -103,30 +122,30 @@ function arw(x1,y1,x2,y2,col,w){
 
 function lb(s,x,y,col){
   g.save(); g.font='bold 13px "Courier New",monospace';
-  g.fillStyle=col; g.shadowColor='rgba(0,0,0,.95)'; g.shadowBlur=9;
+  g.fillStyle=col; g.shadowColor='rgba(0,0,0,.98)'; g.shadowBlur=10;
   g.fillText(s,x,y); g.restore();
 }
 
 function draw(){
   const[a,b,c,d]=gm();
-  g.fillStyle='#0b0e17'; g.fillRect(0,0,W,H);
+  g.fillStyle='#000'; g.fillRect(0,0,W,H);
 
   if(T>.02){
-    g.strokeStyle='rgba(25,50,82,.45)'; g.lineWidth=.5;
+    g.strokeStyle='rgba(25,50,82,.5)'; g.lineWidth=.5;
     for(let n=-7;n<=7;n++){
       g.beginPath(); g.moveTo(...sp(-7,n)); g.lineTo(...sp(7,n)); g.stroke();
       g.beginPath(); g.moveTo(...sp(n,-7)); g.lineTo(...sp(n,7)); g.stroke();
     }
-    g.strokeStyle='rgba(50,90,155,.38)'; g.lineWidth=1.2;
-    g.beginPath(); g.moveTo(...sp(-7.5,0)); g.lineTo(...sp(7.5,0)); g.stroke();
-    g.beginPath(); g.moveTo(...sp(0,-7.5)); g.lineTo(...sp(0,7.5)); g.stroke();
+    g.strokeStyle='rgba(50,90,155,.4)'; g.lineWidth=1.2;
+    g.beginPath(); g.moveTo(...sp(-8,0)); g.lineTo(...sp(8,0)); g.stroke();
+    g.beginPath(); g.moveTo(...sp(0,-8)); g.lineTo(...sp(0,8)); g.stroke();
   }
 
-  for(let n=-8;n<=8;n++){
+  for(let n=-9;n<=9;n++){
     const ax=n===0;
-    g.strokeStyle=ax?'#1f3e6a':'#0e2035'; g.lineWidth=ax?1.5:.7;
-    g.beginPath(); g.moveTo(...sp(...xf(-8,n,a,b,c,d,T))); g.lineTo(...sp(...xf(8,n,a,b,c,d,T))); g.stroke();
-    g.beginPath(); g.moveTo(...sp(...xf(n,-8,a,b,c,d,T))); g.lineTo(...sp(...xf(n,8,a,b,c,d,T))); g.stroke();
+    g.strokeStyle=ax?'#1f3e6a':'#0d1e30'; g.lineWidth=ax?1.5:.7;
+    g.beginPath(); g.moveTo(...sp(...xf(-9,n,a,b,c,d,T))); g.lineTo(...sp(...xf(9,n,a,b,c,d,T))); g.stroke();
+    g.beginPath(); g.moveTo(...sp(...xf(n,-9,a,b,c,d,T))); g.lineTo(...sp(...xf(n,9,a,b,c,d,T))); g.stroke();
   }
 
   g.beginPath();
@@ -135,20 +154,20 @@ function draw(){
   g.fillStyle='rgba(94,234,212,.07)'; g.fill();
   g.strokeStyle='rgba(94,234,212,.3)'; g.lineWidth=1.5; g.setLineDash([4,3]); g.stroke(); g.setLineDash([]);
 
-  if(shape && shape.length>=3){
+  if(shape&&shape.length>=3){
     if(T>.02){
       g.beginPath();
       shape.forEach(([x,y],i)=>{i?g.lineTo(...sp(x,y)):g.moveTo(...sp(x,y));});
       g.closePath();
-      g.fillStyle='rgba(167,139,250,.06)'; g.fill();
-      g.strokeStyle='rgba(167,139,250,.2)'; g.lineWidth=1;
+      g.fillStyle='rgba(167,139,250,.05)'; g.fill();
+      g.strokeStyle='rgba(167,139,250,.18)'; g.lineWidth=1;
       g.setLineDash([4,4]); g.stroke(); g.setLineDash([]);
     }
     g.beginPath();
     shape.forEach(([x,y],i)=>{const p=sp(...xf(x,y,a,b,c,d,T));i?g.lineTo(...p):g.moveTo(...p);});
     g.closePath();
-    g.fillStyle='rgba(167,139,250,.19)'; g.fill();
-    g.strokeStyle='rgba(196,181,253,.9)'; g.lineWidth=2.2; g.stroke();
+    g.fillStyle='rgba(167,139,250,.17)'; g.fill();
+    g.strokeStyle='rgba(196,181,253,.92)'; g.lineWidth=2.2; g.stroke();
   }
 
   if(drawMode){
@@ -173,7 +192,7 @@ function draw(){
       });
     }
     g.save(); g.font='12px sans-serif'; g.fillStyle='rgba(196,181,253,.6)'; g.textAlign='center';
-    const hint=drawPts.length===0?'캔버스 클릭으로 꼭짓점 추가 (최소 3개)':drawPts.length<3?`꼭짓점 ${drawPts.length}개 추가됨 (${3-drawPts.length}개 더 필요)`:`꼭짓점 ${drawPts.length}개 · 첫 점(○)을 다시 클릭하거나 "완료" 버튼 클릭`;
+    const hint=drawPts.length===0?'캔버스 클릭으로 꼭짓점 추가 (최소 3개)':drawPts.length<3?`꼭짓점 ${drawPts.length}개 (${3-drawPts.length}개 더 필요)`:`꼭짓점 ${drawPts.length}개 · 첫 점(○) 다시 클릭하거나 "완료" 클릭`;
     g.fillText(hint,W/2,H-12); g.restore();
   }
 
@@ -195,17 +214,17 @@ function draw(){
 
   if(T<.15){
     g.font='10px monospace'; g.fillStyle='rgba(65,100,148,.7)'; g.textAlign='center';
-    for(let i=-5;i<=5;i++){
+    for(let i=-6;i<=6;i++){
       if(!i)continue;
       const[tx]=sp(i,0); g.fillText(i,tx,OY+15);
       const[,ty]=sp(0,i); g.textAlign='right'; g.fillText(i,OX-6,ty+4); g.textAlign='center';
     }
-    lb('x',...sp(7.2,.1),'rgba(80,125,190,.6)');
-    lb('y',...sp(.15,7.2),'rgba(80,125,190,.6)');
+    lb('x',...sp(7.8,.1),'rgba(80,125,190,.55)');
+    lb('y',...sp(.15,7.5),'rgba(80,125,190,.55)');
   }
 
   if(T>.45){
-    g.save(); g.fillStyle='rgba(11,14,23,.83)';
+    g.save(); g.fillStyle='rgba(0,0,0,.85)';
     g.beginPath(); g.rect(W-162,8,154,62); g.fill();
     g.strokeStyle='rgba(50,80,130,.4)'; g.lineWidth=.5; g.stroke();
     g.font='12px "Courier New",monospace'; g.fillStyle='rgba(165,200,255,.55)';
@@ -253,10 +272,10 @@ function updateMsg(){
   if(T<.04)
     m=`<b>표준 기저:</b> <span style="color:#5eead4">î=(1,0)</span>, <span style="color:#fb7185">ĵ=(0,1)</span>. <span style="color:#c4b5fd">도형의 각 꼭짓점 (x,y) = xî + yĵ</span> 입니다. ▶ 변환 실행!`;
   else if(T<.95)
-    m=`변환 중... <span style="color:#c4b5fd">도형의 모든 꼭짓점</span>이 격자와 함께 이동합니다. <b>직선→직선, 원점→원점</b> — 이것이 선형 변환의 본질입니다.`;
+    m=`변환 중... <span style="color:#c4b5fd">도형의 모든 꼭짓점</span>이 격자와 함께 이동합니다. <b>직선→직선, 원점→원점</b> — 선형 변환의 본질입니다.`;
   else{
     const sngl=Math.abs(det)<.001?'<b style="color:#ef4444"> ⚠ det=0 · 평면 전체가 직선으로 붕괴!</b>':'';
-    m=`꼭짓점 (x,y) → <b>x × <span style="color:#5eead4">(${a.toFixed(2)}, ${c.toFixed(2)})</span></b> + <b>y × <span style="color:#fb7185">(${b.toFixed(2)}, ${d.toFixed(2)})</span></b> &nbsp;·&nbsp; 넓이 비율 = |det A| = <b>${Math.abs(det).toFixed(2)}</b>${sngl}`;
+    m=`꼭짓점 (x,y) → <b>x × <span style="color:#5eead4">(${a.toFixed(2)},${c.toFixed(2)})</span></b> + <b>y × <span style="color:#fb7185">(${b.toFixed(2)},${d.toFixed(2)})</span></b> &nbsp;·&nbsp; 넓이 비율 = |det A| = <b>${Math.abs(det).toFixed(2)}</b>${sngl}`;
   }
   document.getElementById('sm').innerHTML=m;
 }
@@ -300,7 +319,7 @@ cv.addEventListener('click',function(e){
   const mx=(cx-OX)/SC, my=(OY-cy)/SC;
   if(drawPts.length>=3){
     const[fx,fy]=drawPts[0];
-    if(Math.hypot(cx-(OX+fx*SC), cy-(OY-fy*SC))<18){finishDraw();return;}
+    if(Math.hypot(cx-(OX+fx*SC),cy-(OY-fy*SC))<18){finishDraw();return;}
   }
   drawPts.push([mx,my]);
   const db=document.getElementById('doneBtn');
@@ -313,8 +332,7 @@ cv.addEventListener('mousemove',function(e){
   if(!drawMode||drawPts.length===0)return;
   const r=cv.getBoundingClientRect();
   const cx=(e.clientX-r.left)*(W/r.width), cy=(e.clientY-r.top)*(H/r.height);
-  mPos=[(cx-OX)/SC,(OY-cy)/SC];
-  draw();
+  mPos=[(cx-OX)/SC,(OY-cy)/SC]; draw();
 });
 
 cv.addEventListener('mouseleave',function(){if(drawMode){mPos=null;draw();}});
