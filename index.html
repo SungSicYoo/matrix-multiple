@@ -1,0 +1,339 @@
+
+<h2 class="sr-only">2×2 행렬 기저 변환 — 임의 도형 변환 인터랙티브</h2>
+
+<canvas id="mcv" style="display:block;height:430px;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-secondary);"></canvas>
+
+<div style="display:grid;grid-template-columns:170px 1fr;gap:1.5rem;margin-top:14px;align-items:start;">
+  <div>
+    <p style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-secondary);margin:0 0 8px;">행렬 A</p>
+    <div style="display:flex;align-items:center;gap:4px;">
+      <span style="font-size:40px;line-height:.8;color:var(--color-text-secondary);font-weight:200;">⎡<br>⎣</span>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+        <input type="number" id="ma" value="2" step="0.5" style="width:58px;text-align:center;font-size:14px;">
+        <input type="number" id="mb" value="1" step="0.5" style="width:58px;text-align:center;font-size:14px;">
+        <input type="number" id="mcc" value="0" step="0.5" style="width:58px;text-align:center;font-size:14px;">
+        <input type="number" id="md" value="1" step="0.5" style="width:58px;text-align:center;font-size:14px;">
+      </div>
+      <span style="font-size:40px;line-height:.8;color:var(--color-text-secondary);font-weight:200;">⎤<br>⎦</span>
+    </div>
+    <div style="margin-top:9px;font-size:12px;line-height:2.1;color:var(--color-text-secondary);">
+      <span style="color:#5eead4;">●</span> 1열 → <strong id="c1" style="color:#5eead4;">(2, 0)</strong><br>
+      <span style="color:#fb7185;">●</span> 2열 → <strong id="c2" style="color:#fb7185;">(1, 1)</strong><br>
+      det A = <strong id="dv">2.00</strong>
+    </div>
+  </div>
+
+  <div>
+    <p style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-secondary);margin:0 0 8px;">변환 프리셋</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+      <button data-p="sh">전단 변환</button>
+      <button data-p="r45">회전 45°</button>
+      <button data-p="r90">회전 90°</button>
+      <button data-p="sc">비균등 배율</button>
+      <button data-p="rf">x축 반사</button>
+      <button data-p="pr">y=0 사영</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="ab" style="font-weight:500;">▶ 변환 실행</button>
+      <button id="rb">↺ 초기화</button>
+    </div>
+
+    <div style="margin-top:14px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);">
+      <p style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-secondary);margin:0 0 8px;">도형 선택</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button data-s="tri">삼각형</button>
+        <button data-s="arrow">화살표</button>
+        <button data-s="star">별 ★</button>
+        <button data-s="fshape">F 글자</button>
+        <button data-s="house">집 모양</button>
+        <button id="drawBtn">✎ 직접 그리기</button>
+        <button id="doneBtn" style="display:none;" disabled>완료 (0개)</button>
+        <button id="clearBtn">✕ 도형 지우기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sm" style="margin-top:12px;padding:9px 14px;font-size:13px;line-height:1.75;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border-left:3px solid #5eead4;min-height:46px;color:var(--color-text-secondary);"></div>
+
+<script>
+(function(){
+const cv=document.getElementById('mcv');
+const g=cv.getContext('2d');
+const dpr=Math.min(window.devicePixelRatio||1,2);
+const W=680,H=430;
+cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px';
+g.scale(dpr,dpr);
+const OX=W/2,OY=H/2,SC=52;
+
+let T=0,rT=0,going=false,af=null;
+let shape=null,drawMode=false,drawPts=[],mPos=null;
+
+const MP={sh:[1,1,0,1],r45:[.7071,-.7071,.7071,.7071],r90:[0,-1,1,0],sc:[2,0,0,.5],rf:[1,0,0,-1],pr:[1,0,0,0]};
+
+function spts(n,R,r){
+  const p=[];
+  for(let i=0;i<2*n;i++){const a=Math.PI/2-i*Math.PI/n,rad=i%2?r:R;p.push([rad*Math.cos(a),rad*Math.sin(a)]);}
+  return p;
+}
+
+const SH={
+  tri:[[-1.2,-1],[1.2,-1],[0,1.7]],
+  arrow:[[-1.5,.42],[.18,.42],[.18,1.1],[1.8,0],[.18,-1.1],[.18,-.42],[-1.5,-.42]],
+  star:spts(5,1.2,.5),
+  fshape:[[-1,-1.5],[-1,1.5],[.95,1.5],[.95,.8],[-.2,.8],[-.2,.2],[.75,.2],[.75,-.42],[-.2,-.42],[-.2,-1.5]],
+  house:[[-1.7,-1.2],[-1.7,.35],[0,1.8],[1.7,.35],[1.7,-1.2]]
+};
+
+function gm(){return['ma','mb','mcc','md'].map(i=>parseFloat(document.getElementById(i).value)||0);}
+function xf(x,y,a,b,c,d,t){return[x+t*(a*x+b*y-x),y+t*(c*x+d*y-y)];}
+function sp(mx,my){return[OX+mx*SC,OY-my*SC];}
+
+function arw(x1,y1,x2,y2,col,w){
+  w=w||3; const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);
+  if(L<5)return;
+  const ux=dx/L,uy=dy/L,hl=Math.min(17,L*.3),ag=Math.atan2(dy,dx);
+  g.save(); g.strokeStyle=col; g.fillStyle=col; g.lineWidth=w; g.lineCap='round';
+  g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2-ux*hl*.6,y2-uy*hl*.6); g.stroke();
+  g.beginPath(); g.moveTo(x2,y2);
+  g.lineTo(x2-hl*Math.cos(ag-.44),y2-hl*Math.sin(ag-.44));
+  g.lineTo(x2-hl*Math.cos(ag+.44),y2-hl*Math.sin(ag+.44));
+  g.closePath(); g.fill(); g.restore();
+}
+
+function lb(s,x,y,col){
+  g.save(); g.font='bold 13px "Courier New",monospace';
+  g.fillStyle=col; g.shadowColor='rgba(0,0,0,.95)'; g.shadowBlur=9;
+  g.fillText(s,x,y); g.restore();
+}
+
+function draw(){
+  const[a,b,c,d]=gm();
+  g.fillStyle='#0b0e17'; g.fillRect(0,0,W,H);
+
+  if(T>.02){
+    g.strokeStyle='rgba(25,50,82,.45)'; g.lineWidth=.5;
+    for(let n=-7;n<=7;n++){
+      g.beginPath(); g.moveTo(...sp(-7,n)); g.lineTo(...sp(7,n)); g.stroke();
+      g.beginPath(); g.moveTo(...sp(n,-7)); g.lineTo(...sp(n,7)); g.stroke();
+    }
+    g.strokeStyle='rgba(50,90,155,.38)'; g.lineWidth=1.2;
+    g.beginPath(); g.moveTo(...sp(-7.5,0)); g.lineTo(...sp(7.5,0)); g.stroke();
+    g.beginPath(); g.moveTo(...sp(0,-7.5)); g.lineTo(...sp(0,7.5)); g.stroke();
+  }
+
+  for(let n=-8;n<=8;n++){
+    const ax=n===0;
+    g.strokeStyle=ax?'#1f3e6a':'#0e2035'; g.lineWidth=ax?1.5:.7;
+    g.beginPath(); g.moveTo(...sp(...xf(-8,n,a,b,c,d,T))); g.lineTo(...sp(...xf(8,n,a,b,c,d,T))); g.stroke();
+    g.beginPath(); g.moveTo(...sp(...xf(n,-8,a,b,c,d,T))); g.lineTo(...sp(...xf(n,8,a,b,c,d,T))); g.stroke();
+  }
+
+  g.beginPath();
+  [[0,0],[1,0],[1,1],[0,1]].forEach(([x,y],i)=>{const p=sp(...xf(x,y,a,b,c,d,T));i?g.lineTo(...p):g.moveTo(...p);});
+  g.closePath();
+  g.fillStyle='rgba(94,234,212,.07)'; g.fill();
+  g.strokeStyle='rgba(94,234,212,.3)'; g.lineWidth=1.5; g.setLineDash([4,3]); g.stroke(); g.setLineDash([]);
+
+  if(shape && shape.length>=3){
+    if(T>.02){
+      g.beginPath();
+      shape.forEach(([x,y],i)=>{i?g.lineTo(...sp(x,y)):g.moveTo(...sp(x,y));});
+      g.closePath();
+      g.fillStyle='rgba(167,139,250,.06)'; g.fill();
+      g.strokeStyle='rgba(167,139,250,.2)'; g.lineWidth=1;
+      g.setLineDash([4,4]); g.stroke(); g.setLineDash([]);
+    }
+    g.beginPath();
+    shape.forEach(([x,y],i)=>{const p=sp(...xf(x,y,a,b,c,d,T));i?g.lineTo(...p):g.moveTo(...p);});
+    g.closePath();
+    g.fillStyle='rgba(167,139,250,.19)'; g.fill();
+    g.strokeStyle='rgba(196,181,253,.9)'; g.lineWidth=2.2; g.stroke();
+  }
+
+  if(drawMode){
+    if(drawPts.length>0){
+      g.beginPath();
+      drawPts.forEach(([x,y],i)=>{i?g.lineTo(...sp(x,y)):g.moveTo(...sp(x,y));});
+      if(mPos)g.lineTo(...sp(...mPos));
+      g.strokeStyle='rgba(196,181,253,.6)'; g.lineWidth=1.5;
+      g.setLineDash([4,4]); g.stroke(); g.setLineDash([]);
+      if(drawPts.length>=3&&mPos){
+        g.beginPath(); g.moveTo(...sp(...mPos)); g.lineTo(...sp(...drawPts[0]));
+        g.strokeStyle='rgba(196,181,253,.2)'; g.lineWidth=1;
+        g.setLineDash([2,5]); g.stroke(); g.setLineDash([]);
+      }
+      drawPts.forEach(([x,y],i)=>{
+        g.beginPath(); g.arc(...sp(x,y),5,0,6.28);
+        g.fillStyle=i===0?'#a78bfa':'#c4b5fd'; g.fill();
+        if(i===0&&drawPts.length>=3){
+          g.beginPath(); g.arc(...sp(x,y),13,0,6.28);
+          g.strokeStyle='rgba(167,139,250,.45)'; g.lineWidth=1.5; g.stroke();
+        }
+      });
+    }
+    g.save(); g.font='12px sans-serif'; g.fillStyle='rgba(196,181,253,.6)'; g.textAlign='center';
+    const hint=drawPts.length===0?'캔버스 클릭으로 꼭짓점 추가 (최소 3개)':drawPts.length<3?`꼭짓점 ${drawPts.length}개 추가됨 (${3-drawPts.length}개 더 필요)`:`꼭짓점 ${drawPts.length}개 · 첫 점(○)을 다시 클릭하거나 "완료" 버튼 클릭`;
+    g.fillText(hint,W/2,H-12); g.restore();
+  }
+
+  g.font='bold 13px "Courier New",monospace';
+  const[ix,iy]=xf(1,0,a,b,c,d,T),[isx,isy]=sp(ix,iy);
+  arw(OX,OY,isx,isy,'#5eead4',3.5);
+  const iL=T<.04?'î=(1,0)':T>.95?`î→(${a.toFixed(2)},${c.toFixed(2)})`:'î';
+  const iW=g.measureText(iL).width;
+  lb(iL,isx+(isx>=OX?9:-iW-9),isy+(isy<OY?-11:18),'#5eead4');
+
+  const[jx,jy]=xf(0,1,a,b,c,d,T),[jsx,jsy]=sp(jx,jy);
+  arw(OX,OY,jsx,jsy,'#fb7185',3.5);
+  const jL=T<.04?'ĵ=(0,1)':T>.95?`ĵ→(${b.toFixed(2)},${d.toFixed(2)})`:'ĵ';
+  const jW=g.measureText(jL).width;
+  lb(jL,jsx+(jsx>=OX?9:-jW-9),jsy+(jsy<=OY?-11:18),'#fb7185');
+
+  g.beginPath(); g.arc(OX,OY,4.5,0,6.28);
+  g.fillStyle='rgba(200,215,235,.7)'; g.fill();
+
+  if(T<.15){
+    g.font='10px monospace'; g.fillStyle='rgba(65,100,148,.7)'; g.textAlign='center';
+    for(let i=-5;i<=5;i++){
+      if(!i)continue;
+      const[tx]=sp(i,0); g.fillText(i,tx,OY+15);
+      const[,ty]=sp(0,i); g.textAlign='right'; g.fillText(i,OX-6,ty+4); g.textAlign='center';
+    }
+    lb('x',...sp(7.2,.1),'rgba(80,125,190,.6)');
+    lb('y',...sp(.15,7.2),'rgba(80,125,190,.6)');
+  }
+
+  if(T>.45){
+    g.save(); g.fillStyle='rgba(11,14,23,.83)';
+    g.beginPath(); g.rect(W-162,8,154,62); g.fill();
+    g.strokeStyle='rgba(50,80,130,.4)'; g.lineWidth=.5; g.stroke();
+    g.font='12px "Courier New",monospace'; g.fillStyle='rgba(165,200,255,.55)';
+    g.fillText(`[ ${(+a.toFixed(3))}  ${(+b.toFixed(3))} ]`,W-156,30);
+    g.fillText(`[ ${(+c.toFixed(3))}  ${(+d.toFixed(3))} ]`,W-156,50);
+    g.fillStyle='rgba(130,170,220,.38)'; g.fillText(`det = ${(a*d-b*c).toFixed(3)}`,W-156,64);
+    g.restore();
+  }
+}
+
+function ease(t){return t<.5?2*t*t:-1+(4-2*t)*t;}
+
+function startAnim(){
+  if(going){going=false;cancelAnimationFrame(af);document.getElementById('ab').textContent='▶ 변환 실행';return;}
+  if(rT>=.999){rT=0;T=0;}
+  going=true; document.getElementById('ab').textContent='⏸ 일시정지';
+  let prev=null;
+  function step(ts){
+    if(!going)return;
+    if(!prev)prev=ts;
+    rT=Math.min(1,rT+(ts-prev)/1900); prev=ts; T=ease(rT);
+    draw(); updateMsg();
+    if(rT>=.999){going=false;T=1;rT=1;document.getElementById('ab').textContent='▶ 다시 실행';updateMsg();return;}
+    af=requestAnimationFrame(step);
+  }
+  af=requestAnimationFrame(step);
+}
+
+function resetAll(){
+  going=false; cancelAnimationFrame(af); T=0; rT=0;
+  document.getElementById('ab').textContent='▶ 변환 실행';
+  draw(); updateMsg();
+}
+
+function updateInfo(){
+  const[a,b,c,d]=gm();
+  document.getElementById('c1').textContent=`(${+a.toFixed(3)}, ${+c.toFixed(3)})`;
+  document.getElementById('c2').textContent=`(${+b.toFixed(3)}, ${+d.toFixed(3)})`;
+  document.getElementById('dv').textContent=(a*d-b*c).toFixed(2);
+}
+
+function updateMsg(){
+  const[a,b,c,d]=gm(), det=a*d-b*c;
+  let m='';
+  if(T<.04)
+    m=`<b>표준 기저:</b> <span style="color:#5eead4">î=(1,0)</span>, <span style="color:#fb7185">ĵ=(0,1)</span>. <span style="color:#c4b5fd">도형의 각 꼭짓점 (x,y) = xî + yĵ</span> 입니다. ▶ 변환 실행!`;
+  else if(T<.95)
+    m=`변환 중... <span style="color:#c4b5fd">도형의 모든 꼭짓점</span>이 격자와 함께 이동합니다. <b>직선→직선, 원점→원점</b> — 이것이 선형 변환의 본질입니다.`;
+  else{
+    const sngl=Math.abs(det)<.001?'<b style="color:#ef4444"> ⚠ det=0 · 평면 전체가 직선으로 붕괴!</b>':'';
+    m=`꼭짓점 (x,y) → <b>x × <span style="color:#5eead4">(${a.toFixed(2)}, ${c.toFixed(2)})</span></b> + <b>y × <span style="color:#fb7185">(${b.toFixed(2)}, ${d.toFixed(2)})</span></b> &nbsp;·&nbsp; 넓이 비율 = |det A| = <b>${Math.abs(det).toFixed(2)}</b>${sngl}`;
+  }
+  document.getElementById('sm').innerHTML=m;
+}
+
+function setShape(pts){
+  shape=pts; drawMode=false; drawPts=[]; mPos=null;
+  cv.style.cursor='default';
+  document.getElementById('drawBtn').textContent='✎ 직접 그리기';
+  document.getElementById('doneBtn').style.display='none';
+  resetAll();
+}
+
+function enterDraw(){
+  if(drawMode){cancelDraw();return;}
+  drawMode=true; drawPts=[]; mPos=null; shape=null;
+  cv.style.cursor='crosshair';
+  document.getElementById('drawBtn').textContent='↩ 그리기 취소';
+  document.getElementById('doneBtn').style.display='inline';
+  document.getElementById('doneBtn').disabled=true;
+  document.getElementById('doneBtn').textContent='완료 (0개)';
+  resetAll();
+}
+
+function cancelDraw(){
+  drawMode=false; drawPts=[]; mPos=null;
+  cv.style.cursor='default';
+  document.getElementById('drawBtn').textContent='✎ 직접 그리기';
+  document.getElementById('doneBtn').style.display='none';
+  draw();
+}
+
+function finishDraw(){
+  if(drawPts.length<3)return;
+  setShape([...drawPts]);
+}
+
+cv.addEventListener('click',function(e){
+  if(!drawMode)return;
+  const r=cv.getBoundingClientRect();
+  const cx=(e.clientX-r.left)*(W/r.width), cy=(e.clientY-r.top)*(H/r.height);
+  const mx=(cx-OX)/SC, my=(OY-cy)/SC;
+  if(drawPts.length>=3){
+    const[fx,fy]=drawPts[0];
+    if(Math.hypot(cx-(OX+fx*SC), cy-(OY-fy*SC))<18){finishDraw();return;}
+  }
+  drawPts.push([mx,my]);
+  const db=document.getElementById('doneBtn');
+  db.disabled=drawPts.length<3;
+  db.textContent=`완료 (${drawPts.length}개)`;
+  draw();
+});
+
+cv.addEventListener('mousemove',function(e){
+  if(!drawMode||drawPts.length===0)return;
+  const r=cv.getBoundingClientRect();
+  const cx=(e.clientX-r.left)*(W/r.width), cy=(e.clientY-r.top)*(H/r.height);
+  mPos=[(cx-OX)/SC,(OY-cy)/SC];
+  draw();
+});
+
+cv.addEventListener('mouseleave',function(){if(drawMode){mPos=null;draw();}});
+
+document.getElementById('ab').onclick=startAnim;
+document.getElementById('rb').onclick=resetAll;
+document.getElementById('drawBtn').onclick=enterDraw;
+document.getElementById('doneBtn').onclick=finishDraw;
+document.getElementById('clearBtn').onclick=()=>{shape=null;resetAll();};
+
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+  const[a,e,c,d]=MP[b.dataset.p];
+  ['ma','mb','mcc','md'].forEach((id,i)=>document.getElementById(id).value=+[a,e,c,d][i].toFixed(4));
+  updateInfo(); resetAll();
+});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>setShape(SH[b.dataset.s]));
+['ma','mb','mcc','md'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{updateInfo();resetAll();}));
+
+shape=SH.tri;
+updateInfo(); draw(); updateMsg();
+})();
+</script>
